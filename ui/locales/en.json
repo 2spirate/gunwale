@@ -1261,5 +1261,10 @@
     "notifications": "{site} wants to show notifications",
     "allow": "Allow",
     "block": "Block"
+  },
+  "menuBar": {
+    "quit": "Quit {app}",
+    "edit": "Edit",
+    "redo": "Redo"
   }
 }
