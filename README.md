@@ -9,6 +9,8 @@
   1.0-b7.1 &bull; Keel (Open Sea) &middot; MIT &middot; <a href="https://github.com/Hansolox80/gunwale/releases">Releases</a> &middot; <a href="VERSIONING.md">Versioning</a> &middot; <a href="design.md">Design</a>
 </p>
 
+> **Unofficial fork.** This is [Hansolox80/gunwale](https://github.com/Hansolox80/gunwale) `1.0-b7.1` with one addition: a macOS menu bar, so that `Cmd+C`, `Cmd+V`, `Cmd+X`, `Cmd+A`, `Cmd+Z` and `Cmd+Q` work. The menu is a smaller form of the one the author wrote for `1.0-b8` ([3d9ddcf](https://github.com/Hansolox80/gunwale/commit/3d9ddcf34ff9286463992f2729fa3678bb53df1a)); prefer the official `1.0-b8` once it is out. The downloads and automatic updates below are those of the original project and do not contain this change: turn off automatic updates if you build this fork.
+
 Gunwale is an open-source desktop browser written in Rust (`tao` + `wry`, edition 2024). Instead of bundling Chromium, it uses the web engine already installed on your system (WebView2 on Windows, WebKitGTK 4.1 on Linux, WKWebView on macOS) behind a frameless interface made of plain embedded HTML, CSS, and JavaScript. The Windows release binary is about **5.5 MB** (`lto = "fat"`, stripped, no executable packer) with no Electron, Node.js, React, bundler, telemetry, or background update daemon.
 
 ![Gunwale New Tab](docs/screenshots/newtab.png)
@@ -382,7 +384,7 @@ src/
   favicons.rs, downloads.rs, zoom.rs, page_scripts.rs
   platform/            Windows (WebView2/DWM), Linux (WebKitGTK), macOS (WKWebView)
 ui/
-  locales/             en, pt-BR, fr & ru (1,165 keys, exact parity tested)
+  locales/             en, pt-BR, fr & ru (1,168 keys, exact parity tested)
   shared/              tokens.css, motion.css, common.js, shortcuts.js
   chrome/              Frameless top bar, vertical sidebar, Tab Groups, Split View, clean NTP
   overlay/             Shared overlay: popovers, 368px Downloads popover, native context menus, login popups
