@@ -40,6 +40,13 @@ fn init_logging() {
 fn install_menu_handler(proxy: EventLoopProxy<UserEvent>) {
     let proxy = Mutex::new(proxy);
     muda::MenuEvent::set_event_handler(Some(Arc::new(move |event: muda::MenuEvent| {
+        #[cfg(target_os = "macos")]
+        if event.id.0 == platform::QUIT_MENU_ID {
+            if let Ok(proxy) = proxy.lock() {
+                let _ = proxy.send_event(UserEvent::Quit);
+            }
+            return;
+        }
         if let Ok(proxy) = proxy.lock() {
             let _ = proxy.send_event(UserEvent::Menu(event.id.0));
         }
@@ -227,6 +234,8 @@ fn main() {
 
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     install_menu_handler(event_loop.create_proxy());
+    #[cfg(target_os = "macos")]
+    platform::set_menu_bar(&|key| gunwale::i18n::t(&config.language, key));
     let launch_proxy = Mutex::new(event_loop.create_proxy());
     instance.listen(move |request, handled| {
         if let Ok(proxy) = launch_proxy.lock() {
