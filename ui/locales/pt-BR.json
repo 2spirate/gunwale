@@ -1261,5 +1261,10 @@
     "notifications": "{site} quer mostrar notificações",
     "allow": "Permitir",
     "block": "Bloquear"
+  },
+  "menuBar": {
+    "quit": "Sair do {app}",
+    "edit": "Editar",
+    "redo": "Refazer"
   }
 }

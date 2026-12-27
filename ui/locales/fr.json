@@ -1261,5 +1261,10 @@
     "notifications": "{site} souhaite afficher des notifications",
     "allow": "Autoriser",
     "block": "Bloquer"
+  },
+  "menuBar": {
+    "quit": "Quitter {app}",
+    "edit": "Édition",
+    "redo": "Rétablir"
   }
 }
