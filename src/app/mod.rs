@@ -4641,6 +4641,8 @@ impl Browser {
             }
         }
         if lang_changed {
+            #[cfg(target_os = "macos")]
+            platform::set_menu_bar(&|key| i18n::t(&self.config.language, key));
             self.views.set_language(&self.config.language);
             self.broadcast_locale();
             self.push_update_status();
