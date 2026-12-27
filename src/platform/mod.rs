@@ -99,7 +99,11 @@ mod macos;
 #[cfg(target_os = "macos")]
 mod macos_loads;
 #[cfg(target_os = "macos")]
+mod macos_menu;
+#[cfg(target_os = "macos")]
 pub use macos::*;
+#[cfg(target_os = "macos")]
+pub use macos_menu::{QUIT_MENU_ID, set_menu_bar};
 
 #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
 compile_error!("This browser currently supports Windows, Linux and macOS only.");
