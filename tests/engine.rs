@@ -311,6 +311,97 @@ fn wait_for(longest: Duration, done: impl Fn() -> bool) {
     }
 }
 
+#[cfg(target_os = "macos")]
+fn wait_for(longest: Duration, done: impl Fn() -> bool) {
+    use objc2_foundation::{NSDate, NSRunLoop};
+
+    let limit = Instant::now() + longest;
+    while !done() && Instant::now() < limit {
+        NSRunLoop::currentRunLoop().runUntilDate(&NSDate::dateWithTimeIntervalSinceNow(0.01));
+    }
+}
+
+/// A key goes down in the window with Command held. `code` is the number of the key.
+#[cfg(target_os = "macos")]
+fn press_command(window: &Window, text: &str, code: u16) {
+    use objc2::MainThreadMarker;
+    use objc2_app_kit::{NSApplication, NSEvent, NSEventModifierFlags, NSEventType, NSWindow};
+    use objc2_foundation::{NSPoint, NSString};
+    use tao::platform::macos::WindowExtMacOS;
+
+    let app = NSApplication::sharedApplication(MainThreadMarker::new().expect("the main thread"));
+    // SAFETY: the live window of tao.
+    let number = unsafe { &*(window.ns_window() as *const NSWindow) }.windowNumber();
+    let text = NSString::from_str(text);
+    let event = NSEvent::keyEventWithType_location_modifierFlags_timestamp_windowNumber_context_characters_charactersIgnoringModifiers_isARepeat_keyCode(
+        NSEventType::KeyDown,
+        NSPoint::new(0.0, 0.0),
+        NSEventModifierFlags::Command,
+        0.0,
+        number,
+        None,
+        &text,
+        &text,
+        false,
+        code,
+    );
+    app.sendEvent(&event.expect("an event"));
+}
+
+/// Copy, cut, paste, undo and quit are items of the menu bar: without one their keys do nothing.
+#[cfg(target_os = "macos")]
+fn menu_bar(window: &Window, view: &WebView, check: &mut dyn FnMut(&str, &str, &str) -> i32) {
+    use std::sync::{Arc, Mutex};
+
+    let chosen = Arc::new(Mutex::new(String::new()));
+    let write = Arc::clone(&chosen);
+    muda::MenuEvent::set_event_handler(Some(Arc::new(move |event: muda::MenuEvent| {
+        *write.lock().expect("no panic") = event.id.0;
+    })));
+    platform::set_menu_bar(&str::to_string);
+    press_command(window, "q", 12);
+    check("Cmd+Q asks the browser to quit", &chosen.lock().expect("no panic"), platform::QUIT_MENU_ID);
+
+    window.set_focus();
+    view.focus().expect("the page has the keyboard");
+    let answer = Rc::new(RefCell::new(None));
+    let ask = |script: &str| {
+        answer.take();
+        // The callback of a view has to go to other threads, but it stays on this one.
+        let mtm = objc2::MainThreadMarker::new().expect("the main thread");
+        let write = dispatch2::MainThreadBound::new(Rc::clone(&answer), mtm);
+        let told = move |text: String| {
+            if let Some(mtm) = objc2::MainThreadMarker::new() {
+                *write.get(mtm).borrow_mut() = Some(text);
+            }
+        };
+        view.evaluate_script_with_callback(script, told).expect("the page runs scripts");
+        wait_for(Duration::from_secs(5), || answer.borrow().is_some());
+        answer.take().unwrap_or_default()
+    };
+    ask("var t=document.querySelector('textarea');t.focus();t.value='one two';t.setSelectionRange(0, 3);t.value");
+    press_command(window, "c", 8);
+    wait_for(Duration::from_secs(3), || pasted() == "one");
+    check("Cmd+C copies in a page", &pasted(), "one");
+    press_command(window, "a", 0);
+    press_command(window, "x", 7);
+    wait_for(Duration::from_secs(3), || pasted() == "one two");
+    check("Cmd+A and Cmd+X take all of it", &pasted(), "one two");
+    check("out of the page", &ask("t.value"), "\"\"");
+    let value = |wanted: &str| {
+        let limit = Instant::now() + Duration::from_secs(3);
+        while ask("t.value") != wanted && Instant::now() < limit {}
+        ask("t.value")
+    };
+    // Twice: the system may undo the cut and the pastes in one step, and the text is then the first one.
+    for _ in 0..2 {
+        press_command(window, "v", 9);
+    }
+    check("Cmd+V pastes", &value("\"one twoone two\""), "\"one twoone two\"");
+    press_command(window, "z", 6);
+    check("Cmd+Z takes it back", &value("\"one two\""), "\"one two\"");
+}
+
 /// Only the active window may give its views the keyboard: that activates it.
 #[cfg(windows)]
 fn two_windows(
@@ -499,13 +590,14 @@ fn page_menu(window: &Window, view: &WebView, check: &mut dyn FnMut(&str, &str, 
 
 /// Open the menu of an image as AppKit does and choose "Copy image address".
 #[cfg(target_os = "macos")]
-fn page_menu(_: &Window, view: &WebView, check: &mut dyn FnMut(&str, &str, &str) -> i32) {
+fn page_menu(window: &Window, view: &WebView, check: &mut dyn FnMut(&str, &str, &str) -> i32) {
     use objc2::{MainThreadOnly, msg_send};
     use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSEventType, NSMenu, NSMenuItem};
     use objc2_app_kit::{NSUserInterfaceItemIdentification, NSView};
     use objc2_foundation::{NSDate, NSPoint, NSRunLoop, NSString};
     use wry::WebViewExtMacOS;
 
+    menu_bar(window, view, check);
     platform::extend_page_menu(std::rc::Rc::new(str::to_string));
     let view = view.webview();
     let page: &NSView = &view;
